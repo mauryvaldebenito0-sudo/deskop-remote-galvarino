@@ -1,0 +1,9 @@
+aiohttp>=3.9.0
+mss>=9.0.1
+Pillow>=10.0.0
+pynput>=1.7.6
+numpy>=1.24.0
+# Audio loopback en Windows (captura el audio del sistema / consola)
+pyaudiowpatch>=0.2.12.6; sys_platform == "win32"
+# Alternativa multiplataforma (micrófono / mezcla estéreo / Linux / macOS)
+sounddevice>=0.4.6
