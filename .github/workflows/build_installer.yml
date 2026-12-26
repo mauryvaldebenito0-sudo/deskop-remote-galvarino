@@ -1,0 +1,63 @@
+name: Compilar Instalador Windows (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias y PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Compilar ejecutable (.exe)
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name "RemoteRadioGalvarino" `
+            --hidden-import=pynput.keyboard._win32 `
+            --hidden-import=pynput.mouse._win32 `
+            remote_radio_galvarino.py
+
+      - name: Crear instalador con Inno Setup
+        shell: pwsh
+        run: |
+          if (Get-Command iscc -ErrorAction SilentlyContinue) {
+            iscc installer.iss
+          } elseif (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
+            & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          } else {
+            choco install innosetup -y
+            & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+          }
+
+      - name: Subir instalador y portable a Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemoteRadioGalvarino-Windows
+          path: |
+            installer_output/RemoteRadioGalvarino_Setup.exe
+            dist/RemoteRadioGalvarino.exe
+
+      - name: Publicar en Releases (si se sube una etiqueta v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer_output/RemoteRadioGalvarino_Setup.exe
+            dist/RemoteRadioGalvarino.exe
